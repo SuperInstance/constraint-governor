@@ -1,0 +1,8 @@
+[package]
+name = "constraint-governor"
+version = "0.1.0"
+edition = "2021"
+license = "MIT"
+description = "Constraint-aware always-on governor: budget/law/floor allocation, snap-timed reallocation, counted refusals, certificates"
+keywords = ["governor", "allocation", "constraint", "deadband"]
+categories = ["algorithms"]
