@@ -25,6 +25,8 @@
 //! ```
 #![forbid(unsafe_code)]
 
+pub mod ufc;
+
 #[derive(Debug, Clone, PartialEq)]
 pub struct Certificate {
     pub tick: u64,

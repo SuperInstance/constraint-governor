@@ -61,3 +61,13 @@ starvation (counted, certified); (3) multi-box governor with escrow-crdt
 replication. Keep violations at exactly 0 — that is the contract.
 
 MIT. Zero dependencies. `#![forbid(unsafe_code)]`.
+
+## UFC prototype (programme 3b, 2026-12-27)
+
+`src/ufc.rs` implements the Undeclared Failure Counter from design v1:
+residual-cluster, anomalous-silence, and retroactive-refusal detectors
+that count candidate undeclared-constraint failures beside — never
+summed with — this governor's refusals. Seeded experiment:
+`cargo run --release --example ufc_experiment`. Results, verdicts
+against the pre-stated kill criteria, and the negatives in full:
+`constraint-native-papers/experiments/ufc-prototype/`.
