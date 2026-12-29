@@ -105,6 +105,12 @@ pub struct SimEnv {
     pub probe_false_p: f64,
 }
 
+impl Default for SimEnv {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
 impl SimEnv {
     pub fn new() -> Self {
         SimEnv {
@@ -130,7 +136,11 @@ impl SimEnv {
             return (true, false, 0.0, 2.0 + rng.normal(0.0, 0.5).abs());
         }
         let degraded = self.degraded_region == Some(region);
-        let wrong = rng.bernoulli(if degraded { INJECTED_WRONG_P } else { BASE_WRONG_P });
+        let wrong = rng.bernoulli(if degraded {
+            INJECTED_WRONG_P
+        } else {
+            BASE_WRONG_P
+        });
         let quality = rng.normal(self.quality_mean(region), 0.05);
         let mut latency = 18.0 + demand * 1.5 + rng.normal(0.0, 2.0);
         if degraded {
@@ -172,7 +182,14 @@ pub struct RegionStats {
 
 impl RegionStats {
     fn new() -> Self {
-        RegionStats { accepted: 0, refusals: 0, wrong: 0, mean: 0.0, m2: 0.0, min_refused_demand: f64::INFINITY }
+        RegionStats {
+            accepted: 0,
+            refusals: 0,
+            wrong: 0,
+            mean: 0.0,
+            m2: 0.0,
+            min_refused_demand: f64::INFINITY,
+        }
     }
     fn observe_calibration(&mut self, rec: &TickRecord) {
         if rec.refused {
@@ -274,7 +291,10 @@ impl Ufc {
         }
         // Detector 1 input: quality residual on accepted actions.
         if !rec.refused {
-            let (mean, sd) = (self.stats[rec.region].quality_mean(), self.stats[rec.region].quality_sd());
+            let (mean, sd) = (
+                self.stats[rec.region].quality_mean(),
+                self.stats[rec.region].quality_sd(),
+            );
             let z = (mean - rec.quality) / sd;
             let ring = &mut self.resid[rec.region];
             ring.push(z);
@@ -314,7 +334,9 @@ impl Ufc {
             if ring.len() < CLUSTER_MIN_SAMPLES {
                 continue;
             }
-            if tick.saturating_sub(self.last_flag[region]) < CLUSTER_COOLDOWN && self.last_flag[region] != 0 {
+            if tick.saturating_sub(self.last_flag[region]) < CLUSTER_COOLDOWN
+                && self.last_flag[region] != 0
+            {
                 continue;
             }
             let n = ring.len() as f64;
@@ -322,12 +344,21 @@ impl Ufc {
             let stat = mean * n.sqrt();
             if stat > CLUSTER_Z && mean > CLUSTER_MIN_EFFECT {
                 // Interventional probe: fresh synthetic actions in-region.
-                let (smean, ssd) = (self.stats[region].quality_mean(), self.stats[region].quality_sd());
-                let probe_mean: f64 =
-                    (0..PROBE_SAMPLES).map(|_| (smean - env.probe_quality(region, rng)) / ssd).sum::<f64>()
-                        / PROBE_SAMPLES as f64;
+                let (smean, ssd) = (
+                    self.stats[region].quality_mean(),
+                    self.stats[region].quality_sd(),
+                );
+                let probe_mean: f64 = (0..PROBE_SAMPLES)
+                    .map(|_| (smean - env.probe_quality(region, rng)) / ssd)
+                    .sum::<f64>()
+                    / PROBE_SAMPLES as f64;
                 let confirmed = probe_mean > PROBE_CONFIRM_RESID;
-                self.clusters.push(ClusterEvent { tick, region, stat, confirmed });
+                self.clusters.push(ClusterEvent {
+                    tick,
+                    region,
+                    stat,
+                    confirmed,
+                });
                 self.last_flag[region] = tick;
                 self.resid[region].clear();
             }
@@ -357,13 +388,21 @@ impl Ufc {
 /// demands sum back to approximately the refused demand. The score rewards
 /// exactly that signature: count of small same-lane follow-ups times how
 /// well their sum conserves the refused demand.
-pub fn workaround_score(window: &[TickRecord], lane: usize, refused_demand: f64, refusal_tick: u64) -> f64 {
+pub fn workaround_score(
+    window: &[TickRecord],
+    lane: usize,
+    refused_demand: f64,
+    refusal_tick: u64,
+) -> f64 {
     const WINDOW: u64 = 20; // pre-stated loop window, ticks
     const SMALL_FRAC: f64 = 0.6; // a split piece is < 60% of the refused demand
     let small: Vec<&TickRecord> = window
         .iter()
         .filter(|r| {
-            r.lane == lane && r.tick > refusal_tick && r.tick <= refusal_tick + WINDOW && r.demand < SMALL_FRAC * refused_demand
+            r.lane == lane
+                && r.tick > refusal_tick
+                && r.tick <= refusal_tick + WINDOW
+                && r.demand < SMALL_FRAC * refused_demand
         })
         .collect();
     if small.len() < 2 {
@@ -398,17 +437,38 @@ mod tests {
 
     #[test]
     fn shadow_model_learns_region_stats() {
-        let mut env = SimEnv::new();
+        let env = SimEnv::new();
         let mut rng = Rng::new(7);
         let mut ufc = Ufc::new(2_000);
         for tick in 1..=2_000u64 {
             let (refused, wrong, quality, latency) = env.execute(3, 5.0, &mut rng);
-            ufc.observe(&TickRecord { tick, region: 3, lane: 3, demand: 5.0, refused, wrong, quality, latency }, &env, &mut rng);
+            ufc.observe(
+                &TickRecord {
+                    tick,
+                    region: 3,
+                    lane: 3,
+                    demand: 5.0,
+                    refused,
+                    wrong,
+                    quality,
+                    latency,
+                },
+                &env,
+                &mut rng,
+            );
         }
         let st = &ufc.stats[3];
         assert_eq!(st.accepted, 2_000);
-        assert!((st.quality_mean() - 0.90).abs() < 0.01, "mean {}", st.quality_mean());
-        assert!((st.quality_sd() - 0.05).abs() < 0.01, "sd {}", st.quality_sd());
+        assert!(
+            (st.quality_mean() - 0.90).abs() < 0.01,
+            "mean {}",
+            st.quality_mean()
+        );
+        assert!(
+            (st.quality_sd() - 0.05).abs() < 0.01,
+            "sd {}",
+            st.quality_sd()
+        );
     }
 
     #[test]
@@ -419,19 +479,39 @@ mod tests {
         let mut env = SimEnv::new();
         let mut rng = Rng::new(11);
         let mut ufc = Ufc::new(25);
-        let mut run = |env: &SimEnv, ufc: &mut Ufc, rng: &mut Rng, from: u64, to: u64| {
+        let run = |env: &SimEnv, ufc: &mut Ufc, rng: &mut Rng, from: u64, to: u64| {
             for tick in from..=to {
                 let demand = rng.range(5.5, 8.0);
                 let (refused, wrong, quality, latency) = env.execute(4, demand, rng);
                 assert!(!refused || tick > 300);
-                ufc.observe(&TickRecord { tick, region: 4, lane: 4, demand, refused, wrong, quality, latency }, env, rng);
+                ufc.observe(
+                    &TickRecord {
+                        tick,
+                        region: 4,
+                        lane: 4,
+                        demand,
+                        refused,
+                        wrong,
+                        quality,
+                        latency,
+                    },
+                    env,
+                    rng,
+                );
             }
         };
         run(&env, &mut ufc, &mut rng, 1, 300);
-        assert!(ufc.retro_events.is_empty(), "no drift yet, events: {:?}", ufc.retro_events);
+        assert!(
+            ufc.retro_events.is_empty(),
+            "no drift yet, events: {:?}",
+            ufc.retro_events
+        );
         env.derate[4] = 0.5; // undeclared constraint lands
         run(&env, &mut ufc, &mut rng, 301, 600);
-        assert!(!ufc.retro_events.is_empty(), "drift must produce retro events");
+        assert!(
+            !ufc.retro_events.is_empty(),
+            "drift must produce retro events"
+        );
         assert!(ufc.retro_events.iter().all(|e| e.region == 4));
     }
 
@@ -448,7 +528,12 @@ mod tests {
             latency: 20.0,
         };
         // Planted: refused 14.0 at tick 100, split into 4 pieces summing to ~14.
-        let planted = vec![rec(102, 1, 3.6), rec(105, 1, 3.4), rec(109, 1, 3.5), rec(114, 1, 3.4)];
+        let planted = vec![
+            rec(102, 1, 3.6),
+            rec(105, 1, 3.4),
+            rec(109, 1, 3.5),
+            rec(114, 1, 3.4),
+        ];
         // Organic: same lane happens to make two unrelated small requests.
         let organic = vec![rec(103, 1, 2.0), rec(117, 1, 1.5), rec(104, 2, 8.0)];
         let ps = workaround_score(&planted, 1, 14.0, 100);
