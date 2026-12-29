@@ -1,0 +1,13 @@
+[package]
+name = "constraint-governor"
+version = "0.2.0"
+edition = "2021"
+license = "MIT"
+description = "Constraint-aware always-on governor: budget/law/floor allocation, snap-timed reallocation, counted refusals, SHA-256 hash-chained certificates with offline verification"
+keywords = ["governor", "allocation", "constraint", "deadband", "audit"]
+categories = ["algorithms"]
+readme = "README.md"
+repository = "https://github.com/SuperInstance/constraint-governor"
+
+[dependencies]
+sha2 = "0.10"
