@@ -1,4 +1,16 @@
-# Claim audit — constraint-governor 0.1.0 → 0.2.0
+# Claim audit — constraint-governor 0.1.0 → 0.2.0 → 0.3.0
+
+## 0.3.0 (2026-12-29): claims 0.2.0 made that did not hold
+
+| # | 0.2.0 claim | 0.3.0 status |
+|---|---|---|
+| A | "Refusals are counted, never silent" | **was false**: counted only on reallocating ticks. Fixed; tested (`refusals_counted_inside_the_deadband`, bench asserts refusals = greedy violations) |
+| B | "Reallocation is snap-timed (only when demand crosses a deadband boundary)" | **was false for demand above cap**: raw demand far above cap counted a reallocation every tick. Fixed; tested (`demand_pinned_above_cap_does_not_reallocate`) |
+| C | "An auditor can verify" | **narrowed in 0.2.0's own docs to integrity**; 0.3.0 adds what an audit needs: configuration commitment, recorded demand, rule replay. Tested by `tests/tamper.rs` (every one-bit change, rehashed lies, forged consistent suffix) and golden vectors with an independent verifier |
+| D | `cert.verify_against_anchor(&chain, &head)` checks this certificate | **was false**: it ignored `self`. Removed (migration table in CHANGELOG) |
+| E | Allocation never exceeds cap / never below floor | held; still tested (unit test, bench, P7). Input that 0.2.0 mishandled (NaN, wrong length, floors above caps) is now rejected, tested |
+| F | Historical Oracle table | still historical, labelled; a regenerated table from `examples/bench.rs` governs |
+
 
 Every capability or number in 0.1.0's description, README, crate
 docs and CONTRACT.md, marked for 0.2.0. Rule (Duet Round 6, Q3):

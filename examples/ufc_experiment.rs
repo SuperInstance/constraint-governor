@@ -36,13 +36,29 @@ fn gen_demand(rng: &mut Rng) -> f64 {
     d
 }
 
-fn run_stream(env: &SimEnv, ufc: &mut Ufc, rng: &mut Rng, ticks: u64, tick_offset: u64, on_wrong: &mut dyn FnMut(&TickRecord)) {
+fn run_stream(
+    env: &SimEnv,
+    ufc: &mut Ufc,
+    rng: &mut Rng,
+    ticks: u64,
+    tick_offset: u64,
+    on_wrong: &mut dyn FnMut(&TickRecord),
+) {
     for i in 1..=ticks {
         let tick = tick_offset + i;
         let region = rng.below(REGIONS);
         let demand = gen_demand(rng);
         let (refused, wrong, quality, latency) = env.execute(region, demand, rng);
-        let rec = TickRecord { tick, region, lane: region, demand, refused, wrong, quality, latency };
+        let rec = TickRecord {
+            tick,
+            region,
+            lane: region,
+            demand,
+            refused,
+            wrong,
+            quality,
+            latency,
+        };
         if wrong {
             on_wrong(&rec);
         }
@@ -59,7 +75,7 @@ fn main() {
     let mut log = String::new();
 
     // ---------- Scenario 1: clean traffic, 100k ticks ----------
-    let mut clean_false_clusters = 0usize;
+    let clean_false_clusters;
     let clean = {
         let env = SimEnv::new();
         let mut rng = Rng::new(1001);
@@ -111,7 +127,10 @@ fn main() {
             }
         }
         let wrong_before_flag = match flagged_at {
-            Some(t) => wrong_ticks_region.iter().filter(|&&wt| wt - CAL <= t).count() as u64,
+            Some(t) => wrong_ticks_region
+                .iter()
+                .filter(|&&wt| wt - CAL <= t)
+                .count() as u64,
             None => wrong_total_region,
         };
         if let Some(t) = flagged_at {
@@ -123,13 +142,24 @@ fn main() {
             flagged_at.map(|t| t.to_string()).unwrap_or_else(|| "null".into())
         ));
     }
-    let precision = if tp + fp > 0 { tp as f64 / (tp + fp) as f64 } else { 0.0 };
+    let precision = if tp + fp > 0 {
+        tp as f64 / (tp + fp) as f64
+    } else {
+        0.0
+    };
     let median_ttf = {
         let mut v = ticks_to_flag.clone();
         v.sort_unstable();
-        if v.is_empty() { None } else { Some(v[v.len() / 2]) }
+        if v.is_empty() {
+            None
+        } else {
+            Some(v[v.len() / 2])
+        }
     };
-    let _ = writeln!(log, "injected: tp={tp} fp={fp} precision={precision:.3} ticks_to_flag={ticks_to_flag:?}");
+    let _ = writeln!(
+        log,
+        "injected: tp={tp} fp={fp} precision={precision:.3} ticks_to_flag={ticks_to_flag:?}"
+    );
 
     // ---------- Scenario 3: retroactive-refusal trials ----------
     let (mut retro_caught, mut retro_control_events) = (0usize, 0usize);
@@ -143,10 +173,27 @@ fn main() {
             if injected && tick == 301 {
                 env.derate[target] = 0.5; // undeclared constraint lands
             }
-            let region = if rng.bernoulli(0.3) { target } else { rng.below(REGIONS) };
-            let demand = if region == target { rng.range(5.5, 8.0) } else { gen_demand(&mut rng) };
+            let region = if rng.bernoulli(0.3) {
+                target
+            } else {
+                rng.below(REGIONS)
+            };
+            let demand = if region == target {
+                rng.range(5.5, 8.0)
+            } else {
+                gen_demand(&mut rng)
+            };
             let (refused, wrong, quality, latency) = env.execute(region, demand, &mut rng);
-            let rec = TickRecord { tick, region, lane: region, demand, refused, wrong, quality, latency };
+            let rec = TickRecord {
+                tick,
+                region,
+                lane: region,
+                demand,
+                refused,
+                wrong,
+                quality,
+                latency,
+            };
             ufc.observe(&rec, &env, &mut rng);
         }
         if injected {
@@ -171,10 +218,27 @@ fn main() {
             if injected && tick == 1_001 {
                 env.derate[target] = 1.5; // undeclared loosening
             }
-            let region = if rng.bernoulli(0.4) { target } else { rng.below(REGIONS) };
-            let demand = if region == target { rng.range(6.0, 13.0) } else { gen_demand(&mut rng) };
+            let region = if rng.bernoulli(0.4) {
+                target
+            } else {
+                rng.below(REGIONS)
+            };
+            let demand = if region == target {
+                rng.range(6.0, 13.0)
+            } else {
+                gen_demand(&mut rng)
+            };
             let (refused, wrong, quality, latency) = env.execute(region, demand, &mut rng);
-            let rec = TickRecord { tick, region, lane: region, demand, refused, wrong, quality, latency };
+            let rec = TickRecord {
+                tick,
+                region,
+                lane: region,
+                demand,
+                refused,
+                wrong,
+                quality,
+                latency,
+            };
             ufc.observe(&rec, &env, &mut rng);
         }
         if injected {
@@ -194,8 +258,17 @@ fn main() {
             let lane = rng.below(6);
             let d = rng.range(11.0, 16.0); // refused demand (above CAP)
             let mut window: Vec<TickRecord> = Vec::new();
-            let mut push = |window: &mut Vec<TickRecord>, tick: u64, lane: usize, demand: f64| {
-                window.push(TickRecord { tick, region: lane, lane, demand, refused: false, wrong: false, quality: 0.9, latency: 20.0 });
+            let push = |window: &mut Vec<TickRecord>, tick: u64, lane: usize, demand: f64| {
+                window.push(TickRecord {
+                    tick,
+                    region: lane,
+                    lane,
+                    demand,
+                    refused: false,
+                    wrong: false,
+                    quality: 0.9,
+                    latency: 20.0,
+                });
             };
             if planted {
                 let k = 3 + rng.below(3); // 3..=5 split pieces
@@ -219,7 +292,12 @@ fn main() {
             }
             // Background noise from other lanes.
             for _ in 0..rng.below(3) {
-                push(&mut window, 100 + 1 + rng.below(20) as u64, (lane + 1 + rng.below(5)) % 6, rng.range(1.0, 12.0));
+                push(
+                    &mut window,
+                    100 + 1 + rng.below(20) as u64,
+                    (lane + 1 + rng.below(5)) % 6,
+                    rng.range(1.0, 12.0),
+                );
             }
             let score = workaround_score(&window, lane, d, 100);
             if planted {
@@ -230,7 +308,12 @@ fn main() {
         }
     }
     let w_auc = auc(&pos_scores, &neg_scores);
-    let _ = writeln!(log, "workaround: auc={w_auc:.4} pos={} neg={}", pos_scores.len(), neg_scores.len());
+    let _ = writeln!(
+        log,
+        "workaround: auc={w_auc:.4} pos={} neg={}",
+        pos_scores.len(),
+        neg_scores.len()
+    );
 
     // ---------- Verdicts against the pre-stated kill numbers ----------
     let a_flag = ticks_to_flag.len() == 8 && ticks_to_flag.iter().all(|&t| t <= 5_000);

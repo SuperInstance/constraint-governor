@@ -59,3 +59,14 @@ and the corresponding pass-after properties of the 0.2.0 API.
 
 A test that cannot fail is not in this battery: P2–P5 are negative
 controls that pass only if verification *rejects*.
+
+## Addendum for 0.3.0 (written 2026-12-29, after the fact)
+
+This battery is carried into 0.3.0 unchanged in intent; two tests had
+to change because the release changed the facts they pinned, and say so
+in their comments: P9 (the first `prev` is now the genesis digest of the
+configuration, not all zeros) and P7 (the widest band is 0.9× cap,
+because 1.0× cap can no longer be crossed and is rejected). P2 and P3
+now also assert *where* the failure is reported. The 0.3.0 additions
+(tamper battery, golden vectors, replay) were written in a parallel
+build before it ran; they were not pre-registered here.

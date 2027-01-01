@@ -14,7 +14,7 @@ fn main() {
         let cert = g.tick(&demand);
         println!(
             "tick {} demand {:?} -> allocation {:?} (refusals so far: {})",
-            cert.tick, demand, cert.allocation, cert.refusals
+            cert.tick, demand, cert.allocation, cert.refusals_total
         );
         assert_eq!(g.max_constraint_error(), 0.0);
     }
