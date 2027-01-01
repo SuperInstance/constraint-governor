@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.1 (2027-01-01)
+
+Docs-only release; no code change from 0.3.0. The README, which is also the
+crate's front page on docs.rs and crates.io, now explains the math behind the crate from
+the intuition to the exact statements, with figures, references, runnable examples and the
+numbers those examples print.
+
 ## 0.3.0 — 2026-12-29
 
 Breaking release. 0.2.0's chain showed that a history was intact; 0.3.0's
